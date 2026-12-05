@@ -1,6 +1,7 @@
 """Gestores de control del sistema."""
 
 from .contrapartes import GestorContrapartes
+from .mercado import GestorMercado
 from .operaciones import GestorOperaciones
 from .plantillas import GestorPlantillas
 from .sesion import Sesion
@@ -12,4 +13,5 @@ __all__ = [
     "GestorContrapartes",
     "GestorOperaciones",
     "GestorPlantillas",
+    "GestorMercado",
 ]
