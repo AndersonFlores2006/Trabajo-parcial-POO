@@ -15,6 +15,20 @@ python main.py
 
 No hace falta instalar librerías adicionales.
 
+### Usuarios de prueba
+
+Al iniciar, `main.py` carga datos ficticios para la demostración:
+
+| Perfil        | DNI        | Contraseña  |
+|---------------|------------|-------------|
+| Administrador | `12345678` | `admin123`  |
+| Trader        | `74125836` | `trader123` |
+
+También se cargan las contrapartes BANCO FENIX (RUC `20100130204`) y
+MINERA ANDINA SAC (RUC `20512345678`), y la plantilla `PLT-001`
+(Forward a 90 días). Los datos de mercado iniciales son spot 3.7100,
+tasa local 5.50 % y tasa extranjera 4.25 %.
+
 ## Estructura del proyecto
 
 ```
@@ -38,7 +52,8 @@ No hace falta instalar librerías adicionales.
 │   ├── usuarios.py
 │   ├── contrapartes.py
 │   ├── operaciones.py
-│   └── plantillas.py
+│   ├── plantillas.py
+│   └── mercado.py          # Spot y tasas vigentes
 │
 ├── menus/                  # Pantallas de consola
 │   ├── comunes.py
@@ -48,7 +63,8 @@ No hace falta instalar librerías adicionales.
 │
 └── tests/                  # Pruebas
     ├── test_calculos.py
-    └── test_validaciones.py
+    ├── test_validaciones.py
+    └── test_modelos_gestores.py
 ```
 
 ## Qué hizo cada uno
