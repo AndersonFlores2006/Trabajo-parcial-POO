@@ -16,7 +16,6 @@ from menus.comunes import (
 )
 from servicios.validaciones import ErrorSimulador
 
-
 class MenuAdmin:
 
     def __init__(
