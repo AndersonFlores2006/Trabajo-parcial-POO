@@ -1,13 +1,10 @@
-"""Sesión del usuario autenticado.
-
-Responsable: Enzo.
-"""
+"Sesión del usuario autenticado."
 
 from modelos.personas import Usuario
 
 
 class Sesion:
-    """Mantiene el usuario autenticado durante la ejecución (Singleton)."""
+    "Mantiene el usuario autenticado durante la ejecucion (Singleton)."
 
     _instancia = None
 
@@ -23,6 +20,10 @@ class Sesion:
     @property
     def usuario_actual(self) -> Usuario | None:
         return self._usuario_actual
+
+    @property
+    def esta_activa(self) -> bool:
+        return self._usuario_actual is not None
 
     def iniciar(self, usuario: Usuario) -> None:
         self._usuario_actual = usuario
