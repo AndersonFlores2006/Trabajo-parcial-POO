@@ -46,4 +46,3 @@ class GestorPlantillas:
                     continue
                 maximo = max(maximo, numero)
         return f"PLT-{maximo + 1:03d}"
-

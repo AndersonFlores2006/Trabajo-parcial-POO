@@ -90,4 +90,3 @@ class GestorOperaciones:
         if isinstance(operacion, NDF):
             return "Por diferencias"
         return "N/D"
-
