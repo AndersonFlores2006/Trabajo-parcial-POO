@@ -1,13 +1,23 @@
-"""Pantallas del perfil administrador.
-
-Responsable: Enzo.
-"""
+"Pantallas del perfil administrador."
 
 from gestores import GestorContrapartes, GestorUsuarios
+from menus.comunes import (
+    SUBRAYADO,
+    confirmar,
+    encabezado,
+    leer_contrasena,
+    leer_dni,
+    leer_opcion,
+    leer_ruc,
+    leer_texto,
+    limpiar_pantalla,
+    mostrar_error,
+    pausa,
+)
+from servicios.validaciones import ErrorSimulador
 
 
 class MenuAdmin:
-    """Menú y pantallas de administración."""
 
     def __init__(
         self,
@@ -17,102 +27,100 @@ class MenuAdmin:
         self._gestor_usuarios = gestor_usuarios
         self._gestor_contrapartes = gestor_contrapartes
 
-    def mostrar(self) -> None:
-        """Bucle del menú de administración.
+    def mostrar(self) -> str:
+        while True:
+            limpiar_pantalla()
+            encabezado("Administracion Interna")
+            print("\n  [1] Creacion de Contraparte")
+            print("  [2] Creacion de Trader")
+            print("  [3] Consultar Contraparte")
+            print("  [4] Consultar Trader")
+            print("  [5] Cerrar sesion")
+            print("  [0] Salir")
+            print(f"\n{SUBRAYADO}")
+            opcion = leer_opcion("Seleccione una opcion: ", ["1", "2", "3", "4", "5", "0"])
 
-        =============================================================
-            Administración Interna
-        =============================================================
-
-          [1] Creación de Contraparte
-          [2] Creación de Trader
-          [3] Consultar Contraparte
-          [4] Consultar Trader
-          [5] Cerrar sesión
-          [0] Salir
-
-        =============================================================
-        Seleccione una opción: _
-        """
-        # TODO (Enzo): implementar el bucle y llamar a cada pantalla.
-        raise NotImplementedError
+            try:
+                if opcion == "1":
+                    self.pantalla_registrar_contraparte()
+                elif opcion == "2":
+                    self.pantalla_registrar_trader()
+                elif opcion == "3":
+                    self.pantalla_consultar_contraparte()
+                elif opcion == "4":
+                    self.pantalla_consultar_trader()
+                elif opcion == "5":
+                    return "cerrar"
+                elif opcion == "0":
+                    return "salir"
+            except ErrorSimulador as error:
+                mostrar_error(error)
+                pausa()
 
     def pantalla_registrar_contraparte(self) -> None:
-        """Registro de contraparte (HU-08).
+        limpiar_pantalla()
+        encabezado("REGISTRAR CONTRAPARTE")
+        print("\nIngrese los datos de la contraparte:\n")
+        nombre = leer_texto("  Nombre      : ", "nombre")
+        tipo = leer_texto("  Tipo        : ", "tipo")
+        ruc = leer_ruc("  RUC         : ")
+        contacto = leer_texto("  Contacto    : ", "contacto")
 
-        =============================================================
-            REGISTRAR CONTRAPARTE
-        =============================================================
+        print(f"\n{SUBRAYADO}")
+        if not confirmar("Desea guardar la contraparte?"):
+            print("\n  Registro cancelado.")
+            pausa()
+            return
 
-        Ingrese los datos de la contraparte:
-
-          Nombre      : BANCO FENIX
-          Tipo        : BANCO
-          RUC         : 20100130204
-          Contacto    : MARIA LOZANO, 987654321
-
-        =============================================================
-        ¿Desea guardar la contraparte? (S/N): _
-        """
-        # TODO (Enzo): pedir datos, validar y llamar a gestor_contrapartes.
-        raise NotImplementedError
+        contraparte = self._gestor_contrapartes.registrar(nombre, tipo, ruc, contacto)
+        print(f"\n  Contraparte registrada: {contraparte.nombre} (RUC {contraparte.ruc})")
+        pausa()
 
     def pantalla_registrar_trader(self) -> None:
-        """Registro de trader (HU-07).
+        limpiar_pantalla()
+        encabezado("REGISTRAR TRADER")
+        print("\nIngrese los datos:\n")
+        dni = leer_dni("  DNI                  : ")
+        nombre = leer_texto("  Nombre completo      : ", "nombre completo")
+        cargo = leer_texto("  Cargo                : ", "cargo")
+        contrasena = leer_contrasena("  Contrasena           : ")
+        confirmacion = leer_contrasena("  Confirmar contrasena : ")
 
-        =============================================================
-            REGISTRAR TRADER
-        =============================================================
+        print(f"\n{SUBRAYADO}")
+        if not confirmar("Desea guardar el trader?"):
+            print("\n  Registro cancelado.")
+            pausa()
+            return
 
-        Ingrese los datos:
-
-          DNI                  : 74125836
-          Nombre completo      : CARLOS RAMOS
-          Cargo                : TRADER FX
-          Contraseña           : ********
-          Confirmar contraseña : ********
-
-        =============================================================
-        ¿Desea guardar el trader? (S/N): _
-        """
-        # TODO (Enzo): pedir datos y llamar a gestor_usuarios.registrar_trader.
-        raise NotImplementedError
+        trader = self._gestor_usuarios.registrar_trader(
+            dni, nombre, cargo, contrasena, confirmacion
+        )
+        print(f"\n  Trader registrado: {trader.nombre} (DNI {trader.dni})")
+        pausa()
 
     def pantalla_consultar_contraparte(self) -> None:
-        """Consulta de contraparte por RUC (HU-15).
+        limpiar_pantalla()
+        encabezado("CONSULTAR CONTRAPARTE")
+        ruc = leer_ruc("\nIngrese el RUC de la contraparte: ")
+        contraparte = self._gestor_contrapartes.buscar_por_ruc(ruc)
 
-        =============================================================
-            CONSULTAR CONTRAPARTE
-        =============================================================
-
-        Ingrese el RUC de la contraparte: 20100130204
-
-        -------------------------------------------------------------
-          Nombre      : BANCO FENIX
-          Tipo        : BANCO
-          RUC         : 20100130204
-          Contacto    : MARIA LOZANO, 987654321
-        =============================================================
-        ¿Desea regresar? (S/N): _
-        """
-        # TODO (Enzo): pedir RUC y mostrar con gestor_contrapartes.buscar_por_ruc.
-        raise NotImplementedError
+        print(f"\n{SUBRAYADO}")
+        print(f"  Nombre      : {contraparte.nombre}")
+        print(f"  Tipo        : {contraparte.tipo}")
+        print(f"  RUC         : {contraparte.ruc}")
+        print(f"  Contacto    : {contraparte.contacto}")
+        print(SUBRAYADO)
+        pausa("Presione Enter para regresar...")
 
     def pantalla_consultar_trader(self) -> None:
-        """Consulta de trader por DNI (HU-16).
+        limpiar_pantalla()
+        encabezado("CONSULTAR TRADER")
+        dni = leer_dni("\nIngrese el DNI de trader: ")
+        trader = self._gestor_usuarios.buscar_trader(dni)
 
-        =============================================================
-            CONSULTAR TRADER
-        =============================================================
-
-        Ingrese el DNI de trader: 74125836
-
-        -------------------------------------------------------------
-          DNI             : 74125836
-          Nombre completo : CARLOS RAMOS
-          Cargo           : TRADER FX
-        =============================================================
-        ¿Desea regresar? (S/N): _
-        """
-        # TODO (Enzo): pedir DNI y mostrar con gestor_usuarios.buscar_trader.
-        raise NotImplementedError
+        print(f"\n{SUBRAYADO}")
+        print(f"  DNI             : {trader.dni}")
+        print(f"  Nombre completo : {trader.nombre}")
+        print(f"  Cargo           : {trader.cargo}")
+        print(SUBRAYADO)
+        pausa("Presione Enter para regresar...")
