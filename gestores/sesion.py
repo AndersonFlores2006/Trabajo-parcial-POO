@@ -2,7 +2,6 @@
 
 from modelos.personas import Usuario
 
-
 class Sesion:
     "Mantiene el usuario autenticado durante la ejecucion (Singleton)."
 
