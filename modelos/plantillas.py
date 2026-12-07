@@ -1,6 +1,7 @@
 "Plantillas de simulacion reutilizables."
 
 from modelos.personas import Contraparte
+from servicios.validaciones import validar_tipo_cambio
 
 
 class Plantilla:
@@ -47,6 +48,10 @@ class Plantilla:
     def tc_pactado(self) -> float:
         return self._tc_pactado
 
+    @tc_pactado.setter
+    def tc_pactado(self, tc_pactado: float) -> None:
+        self._tc_pactado = validar_tipo_cambio(tc_pactado)
+
     @property
     def dias_vencimiento(self) -> int:
         return self._dias_vencimiento
@@ -64,6 +69,7 @@ class Plantilla:
         )
 
     def clonar(self) -> "Plantilla":
+        "Copia de la plantilla para ajustarla sin modificar la original (Prototype)."
         return Plantilla(
             self._nombre,
             self._contraparte,

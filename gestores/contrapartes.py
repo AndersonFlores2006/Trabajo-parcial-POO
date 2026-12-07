@@ -43,10 +43,7 @@ class GestorContrapartes:
         for contraparte in self._contrapartes:
             if contraparte.nombre.lower() == nombre_normalizado:
                 return contraparte
-        raise NoEncontradoError(
-            "No se encontro una contraparte con ese nombre. "
-            "Debe registrarla antes de crear la operacion."
-        )
+        raise NoEncontradoError("No se encontro una contraparte con ese nombre.")
 
     def listar(self) -> list[Contraparte]:
         return list(self._contrapartes)

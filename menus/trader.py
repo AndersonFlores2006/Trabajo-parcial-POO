@@ -1,6 +1,6 @@
 "Pantallas del perfil trader."
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from gestores import (
     GestorContrapartes,
@@ -26,10 +26,10 @@ from menus.comunes import (
 )
 
 from modelos.operaciones import Forward, NDF, Operacion
-from modelos.personas import Trader
+from modelos.personas import Contraparte, Trader
 from modelos.plantillas import Plantilla
-from patrones.diseno import FabricaOperaciones
-from servicios.validaciones import ErrorSimulador
+from patrones.fabrica import FabricaOperaciones
+from servicios.validaciones import ErrorSimulador, NoEncontradoError
 
 class MenuTrader:
 
@@ -40,13 +40,14 @@ class MenuTrader:
         gestor_contrapartes: GestorContrapartes,
         gestor_mercado: GestorMercado,
         trader: Trader,
+        fabrica: FabricaOperaciones | None = None,
     ) -> None:
         self._gestor_operaciones = gestor_operaciones
         self._gestor_plantillas = gestor_plantillas
         self._gestor_contrapartes = gestor_contrapartes
         self._gestor_mercado = gestor_mercado
         self._trader = trader
-        self._fabrica = FabricaOperaciones()
+        self._fabrica = fabrica if fabrica is not None else FabricaOperaciones()
 
     def mostrar(self) -> str:
         while True:
@@ -103,14 +104,7 @@ class MenuTrader:
         encabezado("REGISTRAR OPERACION FORWARD")
         print("\nIngrese los datos de la operacion:\n")
 
-        id_defecto = self._gestor_operaciones.siguiente_id("FWD")
-        id_operacion = leer_texto(
-            f"  ID de operacion          [{id_defecto}]: ",
-            "ID de operacion",
-            id_defecto,
-        )
-        cliente = leer_texto("  Nombre del cliente       : ", "nombre del cliente")
-        contraparte = self._gestor_contrapartes.buscar_por_nombre(cliente)
+        contraparte = self._pedir_contraparte()
         par_moneda = leer_texto("  Par de monedas           [USD/PEN]: ", "par de monedas", "USD/PEN")
         monto = leer_monto("  Monto (USD)              : ")
         tc_pactado = leer_tipo_cambio("  Tipo de cambio pactado   : ")
@@ -127,25 +121,9 @@ class MenuTrader:
         )
         dias = self._dias_entre(fecha_operacion, fecha_vencimiento)
         mercado = self._gestor_mercado.crear_mercado_con_spot(spot)
-        puntos = mercado.calcular_puntos_forward(dias)
-        tc_forward = mercado.calcular_tc_forward(dias)
-        resultado = monto * (tc_forward - tc_pactado)
 
-        print(f"\n{SUBRAYADO}")
-        print(f"  Puntos forward           : {puntos:.4f}")
-        print(f"  Tipo de cambio forward   : {tc_forward:.4f}")
-        print(f"  Valor de la operacion    : {monto * tc_forward:,.2f} PEN")
-        print(f"  Resultado estimado (PEN) : {resultado:,.2f}")
-        print(SUBRAYADO)
-
-        if not confirmar("Desea guardar la operacion?"):
-            print("\n  Registro cancelado.")
-            pausa()
-            return
-
-        operacion = self._fabrica.crear_operacion(
+        operacion = self._crear_operacion(
             "forward",
-            id_operacion=id_operacion,
             contraparte=contraparte,
             par_moneda=par_moneda,
             monto=monto,
@@ -157,24 +135,15 @@ class MenuTrader:
             dias=dias,
             con_entrega=con_entrega,
         )
-        operacion.validar_datos()
-        self._gestor_operaciones.registrar(operacion)
-        print(f"\n  Operacion registrada: {operacion.id_operacion}")
-        pausa()
+        self._mostrar_resultado_forward(operacion)
+        self._confirmar_y_registrar(operacion)
 
     def pantalla_registrar_ndf(self) -> None:
         limpiar_pantalla()
         encabezado("REGISTRAR OPERACION NDF\n(Non-Deliverable Forward)")
         print("\nIngrese los datos de la operacion:\n")
 
-        id_defecto = self._gestor_operaciones.siguiente_id("NDF")
-        id_operacion = leer_texto(
-            f"  ID de operacion          [{id_defecto}]: ",
-            "ID de operacion",
-            id_defecto,
-        )
-        cliente = leer_texto("  Nombre del cliente       : ", "nombre del cliente")
-        contraparte = self._gestor_contrapartes.buscar_por_nombre(cliente)
+        contraparte = self._pedir_contraparte()
         par_moneda = leer_texto("  Par de monedas           [USD/PEN]: ", "par de monedas", "USD/PEN")
         monto = leer_monto("  Monto (USD)              : ")
         tc_pactado = leer_tipo_cambio("  Tipo de cambio pactado   : ")
@@ -187,24 +156,9 @@ class MenuTrader:
         tc_fixing = leer_tipo_cambio("  Tipo de cambio fixing    : ")
 
         self._dias_entre(fecha_operacion, fecha_vencimiento)
-        diferencia = monto * (tc_fixing - tc_pactado)
 
-        print(f"\n{SUBRAYADO}")
-        print(f"  Diferencia (PEN)         : {diferencia:,.2f}")
-        if diferencia >= 0:
-            print(f"  Liquidacion por diferencia a favor del cliente: {diferencia:,.2f}")
-        else:
-            print(f"  Liquidacion por diferencia a favor de la mesa : {abs(diferencia):,.2f}")
-        print(SUBRAYADO)
-
-        if not confirmar("Desea guardar la operacion?"):
-            print("\n  Registro cancelado.")
-            pausa()
-            return
-
-        operacion = self._fabrica.crear_operacion(
+        operacion = self._crear_operacion(
             "ndf",
-            id_operacion=id_operacion,
             contraparte=contraparte,
             par_moneda=par_moneda,
             monto=monto,
@@ -215,10 +169,8 @@ class MenuTrader:
             fecha_fixing=fecha_fixing,
             tc_fixing=tc_fixing,
         )
-        operacion.validar_datos()
-        self._gestor_operaciones.registrar(operacion)
-        print(f"\n  Operacion registrada: {operacion.id_operacion}")
-        pausa()
+        self._mostrar_resultado_ndf(operacion)
+        self._confirmar_y_registrar(operacion)
 
     def pantalla_listar_operaciones(self) -> None:
         limpiar_pantalla()
@@ -322,7 +274,8 @@ class MenuTrader:
             "\nSeleccione una plantilla: ",
             [str(numero) for numero in range(1, len(plantillas) + 1)],
         )
-        plantilla = plantillas[int(opcion) - 1]
+        # Se trabaja sobre una copia: los ajustes no modifican la plantilla guardada.
+        plantilla = plantillas[int(opcion) - 1].clonar()
 
         print(f"\n{SUBRAYADO}")
         print("  Datos cargados desde la plantilla:")
@@ -330,19 +283,33 @@ class MenuTrader:
         print(f"  - Tipo de cambio pactado : {plantilla.tc_pactado:.4f}")
         print(f"  - Tipo de operacion      : {plantilla.tipo_operacion}")
 
-        print("\nIngrese los datos faltantes:\n")
-        prefijo = "FWD" if plantilla.tipo_operacion.lower() == "forward" else "NDF"
-        id_defecto = self._gestor_operaciones.siguiente_id(prefijo)
-        id_operacion = leer_texto(
-            f"  ID de operacion          [{id_defecto}]: ",
-            "ID de operacion",
-            id_defecto,
+        print("\nAjuste los valores si lo necesita (Enter para mantenerlos):\n")
+        plantilla.tc_pactado = leer_tipo_cambio(
+            f"  Tipo de cambio pactado   [{plantilla.tc_pactado:.4f}]: ",
+            plantilla.tc_pactado,
         )
-        cliente = leer_texto("  Nombre del cliente       : ", "nombre del cliente")
-        contraparte = self._gestor_contrapartes.buscar_por_nombre(cliente)
+
+        print("\nIngrese los datos faltantes:\n")
+        contraparte = self._pedir_contraparte()
         monto = leer_monto("  Monto (USD)              : ")
-        fecha_vencimiento = leer_fecha("  Fecha de vencimiento     : ")
-        fecha_operacion = datetime.now().strftime("%d/%m/%Y")
+        hoy = datetime.now()
+        fecha_operacion = hoy.strftime("%d/%m/%Y")
+        vencimiento_sugerido = (hoy + timedelta(days=plantilla.dias_vencimiento)).strftime("%d/%m/%Y")
+        fecha_vencimiento = leer_fecha(
+            f"  Fecha de vencimiento     [{vencimiento_sugerido}]: ",
+            vencimiento_sugerido,
+        )
+        dias = self._dias_entre(fecha_operacion, fecha_vencimiento)
+
+        datos = dict(
+            contraparte=contraparte,
+            par_moneda=plantilla.par_moneda,
+            monto=monto,
+            tc_pactado=plantilla.tc_pactado,
+            fecha_operacion=fecha_operacion,
+            fecha_vencimiento=fecha_vencimiento,
+            trader=self._trader,
+        )
 
         if plantilla.tipo_operacion.lower() == "forward":
             spot = leer_tipo_cambio(
@@ -350,51 +317,17 @@ class MenuTrader:
                 self._gestor_mercado.mercado.spot,
             )
             mercado = self._gestor_mercado.crear_mercado_con_spot(spot)
-            tc_forward = mercado.calcular_tc_forward(plantilla.dias_vencimiento)
-            print(f"\n  Tipo de cambio forward   : {tc_forward:.4f}")
-            if not confirmar("Desea guardar la operacion?"):
-                print("\n  Registro cancelado.")
-                pausa()
-                return
-            operacion = self._fabrica.crear_operacion(
-                "forward",
-                id_operacion=id_operacion,
-                contraparte=contraparte,
-                par_moneda=plantilla.par_moneda,
-                monto=monto,
-                tc_pactado=plantilla.tc_pactado,
-                fecha_operacion=fecha_operacion,
-                fecha_vencimiento=fecha_vencimiento,
-                trader=self._trader,
-                mercado=mercado,
-                dias=plantilla.dias_vencimiento,
-            )
+            operacion = self._crear_operacion("forward", mercado=mercado, dias=dias, **datos)
+            self._mostrar_resultado_forward(operacion)
         else:
             fecha_fixing = leer_fecha("  Fecha de fixing          : ")
             tc_fixing = leer_tipo_cambio("  Tipo de cambio fixing    : ")
-            print(f"\n  Diferencia (PEN)         : {monto * (tc_fixing - plantilla.tc_pactado):,.2f}")
-            if not confirmar("Desea guardar la operacion?"):
-                print("\n  Registro cancelado.")
-                pausa()
-                return
-            operacion = self._fabrica.crear_operacion(
-                "ndf",
-                id_operacion=id_operacion,
-                contraparte=contraparte,
-                par_moneda=plantilla.par_moneda,
-                monto=monto,
-                tc_pactado=plantilla.tc_pactado,
-                fecha_operacion=fecha_operacion,
-                fecha_vencimiento=fecha_vencimiento,
-                trader=self._trader,
-                fecha_fixing=fecha_fixing,
-                tc_fixing=tc_fixing,
+            operacion = self._crear_operacion(
+                "ndf", fecha_fixing=fecha_fixing, tc_fixing=tc_fixing, **datos
             )
+            self._mostrar_resultado_ndf(operacion)
 
-        operacion.validar_datos()
-        self._gestor_operaciones.registrar(operacion)
-        print(f"\n  Operacion registrada: {operacion.id_operacion}")
-        pausa()
+        self._confirmar_y_registrar(operacion)
 
     def pantalla_actualizar_mercado(self) -> None:
         limpiar_pantalla()
@@ -421,6 +354,78 @@ class MenuTrader:
         print(self._gestor_mercado.mostrar_datos(90))
         print(SUBRAYADO)
         pausa("Presione Enter para volver al menu...")
+
+    def _pedir_contraparte(self) -> Contraparte:
+        """Pide el nombre del cliente y devuelve la contraparte YA registrada.
+
+        El trader no crea contrapartes: solo el administrador las registra (HU-08).
+        Si el nombre no existe, se avisa, se muestran las registradas y se puede
+        reintentar; si no desea reintentar, se cancela la operacion.
+        """
+        while True:
+            nombre = leer_texto("  Nombre del cliente       : ", "nombre del cliente")
+            try:
+                return self._gestor_contrapartes.buscar_por_nombre(nombre)
+            except NoEncontradoError:
+                mostrar_error(
+                    "La contraparte no esta registrada. Pida al administrador que la "
+                    "registre (menu de administracion, opcion 1)."
+                )
+                registradas = self._gestor_contrapartes.listar()
+                if registradas:
+                    print("\n  Contrapartes registradas:")
+                    for registrada in registradas:
+                        print(f"   - {registrada.nombre} (RUC {registrada.ruc})")
+                print()
+                if not confirmar("Desea intentar con otro nombre?"):
+                    raise
+
+    def _crear_operacion(self, tipo: str, **datos) -> Operacion:
+        "Crea la operacion con la fabrica y la valida; si falla, libera el ID."
+        operacion = self._fabrica.crear_operacion(tipo, **datos)
+        try:
+            operacion.validar_datos()
+        except Exception:
+            self._fabrica.revertir_id(operacion)
+            raise
+        return operacion
+
+    def _confirmar_y_registrar(self, operacion: Operacion) -> None:
+        if not confirmar("Desea guardar la operacion?"):
+            self._fabrica.revertir_id(operacion)
+            print("\n  Registro cancelado.")
+            pausa()
+            return
+        try:
+            self._gestor_operaciones.registrar(operacion)
+        except Exception:
+            self._fabrica.revertir_id(operacion)
+            raise
+        print(f"\n  Operacion registrada: {operacion.id_operacion}")
+        pausa()
+
+    @staticmethod
+    def _mostrar_resultado_forward(operacion: Forward) -> None:
+        tc_forward = operacion.calcular_tc_forward()
+        print(f"\n{SUBRAYADO}")
+        print(f"  ID asignado              : {operacion.id_operacion}")
+        print(f"  Puntos forward           : {operacion.calcular_puntos_forward():.4f}")
+        print(f"  Tipo de cambio forward   : {tc_forward:.4f}")
+        print(f"  Valor de la operacion    : {operacion.monto * tc_forward:,.2f} PEN")
+        print(f"  Resultado estimado (PEN) : {operacion.calcular_resultado():,.2f}")
+        print(SUBRAYADO)
+
+    @staticmethod
+    def _mostrar_resultado_ndf(operacion: NDF) -> None:
+        diferencia = operacion.calcular_resultado()
+        print(f"\n{SUBRAYADO}")
+        print(f"  ID asignado              : {operacion.id_operacion}")
+        print(f"  Diferencia (PEN)         : {diferencia:,.2f}")
+        if diferencia >= 0:
+            print(f"  Liquidacion por diferencia a favor del cliente: {diferencia:,.2f}")
+        else:
+            print(f"  Liquidacion por diferencia a favor de la mesa : {abs(diferencia):,.2f}")
+        print(SUBRAYADO)
 
     def _imprimir_detalle_especifico(self, operacion: Operacion) -> None:
         if isinstance(operacion, Forward):

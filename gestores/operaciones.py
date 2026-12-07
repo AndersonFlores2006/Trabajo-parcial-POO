@@ -26,18 +26,6 @@ class GestorOperaciones:
                 return operacion
         raise NoEncontradoError("No se encontro una operacion con ese ID.")
 
-    def siguiente_id(self, prefijo: str) -> str:
-        prefijo = prefijo.upper()
-        maximo = 0
-        for operacion in self._operaciones:
-            if operacion.id_operacion.upper().startswith(f"{prefijo}-"):
-                try:
-                    numero = int(operacion.id_operacion.split("-", 1)[1])
-                except (IndexError, ValueError):
-                    continue
-                maximo = max(maximo, numero)
-        return f"{prefijo}-{maximo + 1:03d}"
-
     def comparar(self, id_uno: str, id_dos: str) -> str:
         primera = self.buscar(id_uno)
         segunda = self.buscar(id_dos)
