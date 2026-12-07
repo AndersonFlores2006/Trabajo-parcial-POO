@@ -1,4 +1,4 @@
-"""Patrones de diseno del sistema."""
+"Patrones de diseno del sistema."
 
 from .diseno import (
     CalculoForward,

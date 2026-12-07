@@ -18,35 +18,38 @@ No hace falta instalar librerías adicionales.
 ## Estructura del proyecto
 
 ```
-.
-├── main.py                 # Punto de entrada
-│
-├── modelos/                # Clases del sistema
-│   ├── personas.py         # Usuario, Administrador, Trader, Contraparte
-│   ├── operaciones.py      # Operacion, Forward, NDF, Mercado
-│   └── plantillas.py       # Plantilla de simulación
-│
-├── servicios/              # Lógica de negocio
-│   ├── calculos.py         # Fórmulas de forward y NDF
-│   └── validaciones.py     # Validaciones y excepciones
-│
-├── patrones/               # Patrones de diseño
-│   └── diseno.py           # Factory Method y Strategy
-│
-├── gestores/               # Control y almacenamiento
-│   ├── sesion.py
-│   ├── usuarios.py
+Trabajo-parcial-POO/
+├── .gitignore
+├── README.md
+├── main.py
+├── gestores/               # Gestionan las operaciones y los datos del sistema
+│   ├── __init__.py
 │   ├── contrapartes.py
+│   ├── mercado.py
 │   ├── operaciones.py
-│   └── plantillas.py
-│
-├── menus/                  # Pantallas de consola
+│   ├── plantillas.py
+│   ├── sesion.py
+│   └── usuarios.py
+├── menus/                   # Menús de la interfaz de consola
+│   ├── __init__.py
+│   ├── admin.py
 │   ├── comunes.py
 │   ├── login.py
-│   ├── admin.py
 │   └── trader.py
-│
-└── tests/                  # Pruebas
+├── modelos/                # Clases que representan los datos del dominio
+│   ├── __init__.py
+│   ├── operaciones.py
+│   ├── personas.py
+│   └── plantillas.py
+├── patrones/               # Implementaciones de patrones de diseño
+│   ├── __init__.py
+│   └── diseno.py
+├── servicios/              # Lógica de negocio reutilizable
+│   ├── __init__.py
+│   ├── calculos.py
+│   └── validaciones.py
+└── tests/                  # Pruebas automatizadas
+    ├── __init__.py
     ├── test_calculos.py
     └── test_validaciones.py
 ```
@@ -54,26 +57,5 @@ No hace falta instalar librerías adicionales.
 ## Qué hizo cada uno
 
 - **Anderson**: la clase `Operacion` y sus hijas `Forward` y `NDF` (herencia y polimorfismo).
-- **Sergio**: las fórmulas de cálculo, las validaciones/excepciones y las pruebas.
-- **Enzo**: los gestores (sesión, usuarios, contrapartes, operaciones, plantillas) y los menús de consola.
+- **Enzo**: los gestores (sesión, usuarios, contrapartes, operaciones, plantillas), los menús de consola, el `main.py`, el README, la documentación del informe, las fórmulas de cálculo, las validaciones/excepciones y las pruebas.
 - **René**: las clases de personas y plantillas, y los patrones Factory y Strategy.
-- **Cristopher**: el `main.py`, el README y la documentación del informe.
-
-## Pruebas
-
-Desde la raíz del repositorio:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-## Ramas de trabajo
-
-Cada integrante crea su rama a partir de `main`:
-
-```bash
-git checkout -b anderson
-git push -u origin anderson
-```
-
-Luego implementa su parte, hace commit y sube los cambios.

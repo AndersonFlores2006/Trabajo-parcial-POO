@@ -1,13 +1,9 @@
-"""Plantillas de simulacion reutilizables.
-
-Responsable: Rene.
-"""
+"Plantillas de simulacion reutilizables."
 
 from modelos.personas import Contraparte
 
 
 class Plantilla:
-    """Guarda parametros reutilizables para crear nuevas simulaciones."""
 
     def __init__(
         self,
@@ -60,7 +56,6 @@ class Plantilla:
         return self._tipo_operacion
 
     def mostrar_datos(self) -> str:
-        """Resumen de los parametros guardados en la plantilla."""
         cliente = self._contraparte.nombre if self._contraparte else "Sin contraparte"
         return (
             f"{self._codigo} | {self._nombre} | {self._par_moneda} | "
@@ -69,7 +64,6 @@ class Plantilla:
         )
 
     def clonar(self) -> "Plantilla":
-        """Devuelve una copia de la plantilla (patron Prototype)."""
         return Plantilla(
             self._nombre,
             self._contraparte,

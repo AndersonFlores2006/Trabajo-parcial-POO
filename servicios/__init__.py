@@ -1,1 +1,1 @@
-"""Cálculos y validaciones del sistema."""
+"Cálculos y validaciones del sistema."
