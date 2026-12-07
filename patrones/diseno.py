@@ -1,10 +1,4 @@
-"""Patrones de diseno del sistema.
-
-Responsable: Rene.
-
-- Factory Method: FabricaOperaciones crea Forward o NDF segun el tipo.
-- Strategy: EstrategiaCalculo permite cambiar la forma de calcular.
-"""
+"Patrones de diseno del sistema."
 
 from abc import ABC, abstractmethod
 
@@ -12,7 +6,6 @@ from modelos.operaciones import Forward, NDF, Operacion
 
 
 class FabricaOperaciones:
-    """Crea el objeto Operacion correcto segun el tipo solicitado."""
 
     def __init__(self) -> None:
         self._contadores = {"FWD": 0, "NDF": 0}
@@ -38,7 +31,6 @@ class FabricaOperaciones:
         return clase(**datos)
 
     def siguiente_id(self, prefijo: str) -> str:
-        """Genera un identificador como FWD-001 o NDF-001."""
         prefijo = prefijo.upper()
         if prefijo not in self._contadores:
             self._contadores[prefijo] = 0
@@ -46,12 +38,10 @@ class FabricaOperaciones:
         return f"{prefijo}-{self._contadores[prefijo]:03d}"
 
     def _siguiente_id(self, prefijo: str) -> str:
-        """Alias interno de siguiente_id para mantener compatibilidad."""
         return self.siguiente_id(prefijo)
 
 
 class EstrategiaCalculo(ABC):
-    """Interfaz comun para las estrategias de calculo."""
 
     @abstractmethod
     def calcular(self, operacion: Operacion) -> float:
@@ -59,7 +49,6 @@ class EstrategiaCalculo(ABC):
 
 
 class CalculoForward(EstrategiaCalculo):
-    """Calcula el resultado de una operacion Forward."""
 
     def calcular(self, operacion: Operacion) -> float:
         if not isinstance(operacion, Forward):
@@ -68,7 +57,6 @@ class CalculoForward(EstrategiaCalculo):
 
 
 class CalculoNDF(EstrategiaCalculo):
-    """Calcula la liquidacion de una operacion NDF."""
 
     def calcular(self, operacion: Operacion) -> float:
         if not isinstance(operacion, NDF):

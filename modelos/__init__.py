@@ -1,1 +1,1 @@
-"""Clases del sistema: personas, operaciones y plantillas."""
+"Clases del sistema: personas, operaciones y plantillas."

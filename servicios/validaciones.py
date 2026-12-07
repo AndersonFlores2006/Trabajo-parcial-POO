@@ -1,14 +1,10 @@
-"""Excepciones y validación de datos.
+"Excepciones y validacion de datos."
 
-Responsable: Sergio.
-
-Concentra el control de errores del sistema para que ninguna entrada
-incorrecta interrumpa el programa (HU-14).
-"""
-
+import math
+from datetime import datetime
 
 class ErrorSimulador(Exception):
-    """Excepción base del sistema."""
+    """Excepcion base del sistema."""
 
 
 class DatoInvalidoError(ErrorSimulador):
@@ -16,50 +12,89 @@ class DatoInvalidoError(ErrorSimulador):
 
 
 class CredencialesInvalidasError(ErrorSimulador):
-    """El DNI o la contraseña no son correctos."""
+    """El DNI o la contrasena no son correctos."""
 
 
 class NoEncontradoError(ErrorSimulador):
-    """No se encontró el registro solicitado."""
+    """No se encontro el registro solicitado."""
 
 
 def validar_texto(valor: str, campo: str) -> str:
-    """Valida que el texto no esté vacío."""
-    # TODO (Sergio): implementar.
-    raise NotImplementedError
+    if not isinstance(valor, str):
+        raise DatoInvalidoError(f"El campo {campo} debe ser texto.")
+    texto = valor.strip()
+    if not texto:
+        raise DatoInvalidoError(f"El campo {campo} no puede estar vacio.")
+    return texto
 
 
 def validar_dni(dni: str) -> str:
-    """Valida que el DNI tenga 8 dígitos."""
-    # TODO (Sergio): implementar.
-    raise NotImplementedError
+    texto = str(dni).strip()
+    if len(texto) != 8 or not texto.isdigit():
+        raise DatoInvalidoError("El DNI debe tener exactamente 8 digitos.")
+    return texto
 
 
 def validar_ruc(ruc: str) -> str:
-    """Valida que el RUC tenga 11 dígitos."""
-    # TODO (Sergio): implementar.
-    raise NotImplementedError
+    texto = str(ruc).strip()
+    if len(texto) != 11 or not texto.isdigit():
+        raise DatoInvalidoError("El RUC debe tener exactamente 11 digitos.")
+    return texto
 
 
 def validar_monto(monto: float) -> float:
-    """Valida que el monto sea mayor a cero."""
-    # TODO (Sergio): implementar.
-    raise NotImplementedError
+    try:
+        valor = float(monto)
+    except (TypeError, ValueError) as error:
+        raise DatoInvalidoError("El monto debe ser un numero.") from error
+    if not math.isfinite(valor) or valor <= 0:
+        raise DatoInvalidoError("El monto debe ser un numero mayor a cero.")
+    return valor
 
 
 def validar_tipo_cambio(tc: float) -> float:
-    """Valida que el tipo de cambio sea mayor a cero."""
-    # TODO (Sergio): implementar.
-    raise NotImplementedError
+    try:
+        valor = float(tc)
+    except (TypeError, ValueError) as error:
+        raise DatoInvalidoError("El tipo de cambio debe ser un numero.") from error
+    if not math.isfinite(valor) or valor <= 0:
+        raise DatoInvalidoError("El tipo de cambio debe ser mayor a cero.")
+    return valor
 
 
 def validar_tasa(tasa: float) -> float:
-    """Valida que la tasa esté en el rango 0–1 (decimal)."""
-    # TODO (Sergio): implementar.
-    raise NotImplementedError
+    try:
+        valor = float(tasa)
+    except (TypeError, ValueError) as error:
+        raise DatoInvalidoError("La tasa debe ser un numero.") from error
+    if not math.isfinite(valor) or valor < 0 or valor > 1:
+        raise DatoInvalidoError("La tasa debe estar entre 0% y 100%.")
+    return valor
 
 
 def validar_fecha(fecha: str) -> str:
-    """Valida el formato de fecha dd/mm/aaaa."""
-    # TODO (Sergio): implementar.
-    raise NotImplementedError
+    texto = str(fecha).strip()
+    try:
+        datetime.strptime(texto, "%d/%m/%Y")
+    except (TypeError, ValueError) as error:
+        raise DatoInvalidoError("La fecha debe tener el formato dd/mm/aaaa.") from error
+    return texto
+
+
+def validar_entero_positivo(valor: int, campo: str) -> int:
+    try:
+        numero = int(valor)
+    except (TypeError, ValueError) as error:
+        raise DatoInvalidoError(f"El campo {campo} debe ser un numero entero.") from error
+    if numero < 0:
+        raise DatoInvalidoError(f"El campo {campo} no puede ser negativo.")
+    return numero
+
+
+def validar_contrasena(contrasena: str, confirmacion: str | None = None) -> str:
+    texto = str(contrasena)
+    if len(texto) < 4:
+        raise DatoInvalidoError("La contrasena debe tener al menos 4 caracteres.")
+    if confirmacion is not None and texto != str(confirmacion):
+        raise DatoInvalidoError("Las contrasenas no coinciden.")
+    return texto

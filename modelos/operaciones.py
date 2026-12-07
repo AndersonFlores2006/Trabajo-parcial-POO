@@ -1,14 +1,4 @@
-"""Clases de operaciones de trading.
-
-Responsable: Anderson.
-
-Aquí se aplican herencia y polimorfismo: Operacion es la clase abstracta y
-Forward / NDF sobrescriben calcular_resultado().
-
-Las fórmulas viven en servicios/calculos.py y las validaciones en
-servicios/validaciones.py. Este módulo solo modela los datos y el
-comportamiento de cada tipo de operación.
-"""
+"Clases de operaciones de trading."
 
 from abc import ABC, abstractmethod
 
@@ -52,7 +42,6 @@ class Mercado:
         return self._tasa_extranjera
 
     def calcular_puntos_forward(self, dias: int) -> float:
-        """Puntos forward para el plazo indicado."""
         if dias <= 0:
             raise ValueError("Los días al vencimiento deben ser mayores a cero.")
         return calcular_puntos_forward(
@@ -63,12 +52,12 @@ class Mercado:
         )
 
     def calcular_tc_forward(self, dias: int) -> float:
-        """Tipo de cambio forward = spot + puntos forward."""
+        "Tipo de cambio forward = spot + puntos forward."
         puntos = self.calcular_puntos_forward(dias)
         return calcular_tc_forward(self._spot, puntos)
 
     def validar_datos(self) -> bool:
-        """Valida el spot y las tasas del mercado."""
+        "Valida el spot y las tasas del mercado."
         validar_tipo_cambio(self._spot)
         validar_tasa(self._tasa_local)
         validar_tasa(self._tasa_extranjera)
@@ -83,7 +72,6 @@ class Mercado:
 
 
 class Operacion(ABC):
-    """Clase abstracta con los datos comunes de toda operación."""
 
     def __init__(
         self,
@@ -139,16 +127,13 @@ class Operacion(ABC):
 
     @property
     def tipo(self) -> str:
-        """Nombre del tipo de operación (Forward o NDF)."""
         return type(self).__name__
 
     @abstractmethod
     def calcular_resultado(self) -> float:
-        """Calcula el resultado de la operación según su tipo (polimorfismo)."""
         raise NotImplementedError
 
     def mostrar_resumen(self) -> str:
-        """Devuelve un resumen de la operación para listados y búsquedas."""
         return (
             f"{self.tipo} {self._id_operacion} | "
             f"{self._par_moneda} | "
@@ -160,10 +145,6 @@ class Operacion(ABC):
         )
 
     def validar_datos(self) -> bool:
-        """Verifica los datos comunes de la operación.
-
-        Lanza DatoInvalidoError si algún dato no cumple las reglas.
-        """
         validar_texto(self._id_operacion, "ID de operación")
         validar_texto(self._par_moneda, "par de moneda")
         validar_monto(self._monto)
@@ -177,8 +158,6 @@ class Operacion(ABC):
 
 
 class Forward(Operacion):
-    """Operación Forward con entrega física."""
-
     def __init__(
         self,
         *args,
@@ -205,19 +184,16 @@ class Forward(Operacion):
         return self._con_entrega
 
     def calcular_puntos_forward(self) -> float:
-        """Puntos forward calculados a partir de los datos de mercado."""
         if self._mercado is None:
             raise ValueError("El Forward necesita datos de mercado para calcular los puntos.")
         return self._mercado.calcular_puntos_forward(self._dias)
 
     def calcular_tc_forward(self) -> float:
-        """Tipo de cambio forward = spot + puntos forward."""
         if self._mercado is None:
             raise ValueError("El Forward necesita datos de mercado para calcular el TC forward.")
         return self._mercado.calcular_tc_forward(self._dias)
 
     def calcular_resultado(self) -> float:
-        """Resultado Forward = monto × (tc_forward − tc_pactado)."""
         return calcular_resultado_forward(
             self.monto,
             self.calcular_tc_forward(),
@@ -225,7 +201,6 @@ class Forward(Operacion):
         )
 
     def validar_datos(self) -> bool:
-        """Valida los datos comunes y los necesarios para calcular el Forward."""
         super().validar_datos()
         if self._mercado is None:
             raise ValueError("El Forward necesita datos de mercado.")
@@ -240,7 +215,6 @@ class Forward(Operacion):
 
 
 class NDF(Operacion):
-    """Operación NDF: se liquida por diferencias, sin entrega de moneda."""
 
     def __init__(
         self,
@@ -262,11 +236,9 @@ class NDF(Operacion):
         return self._tc_fixing
 
     def calcular_resultado(self) -> float:
-        """Liquidación NDF = monto × (tc_fixing − tc_pactado)."""
         return self.calcular_liquidacion()
 
     def calcular_liquidacion(self) -> float:
-        """Misma liquidación, expuesta con un nombre explícito."""
         if self._tc_fixing <= 0:
             raise ValueError("El NDF necesita un tipo de cambio fixing mayor a cero.")
         return calcular_liquidacion_ndf(
@@ -276,7 +248,6 @@ class NDF(Operacion):
         )
 
     def validar_datos(self) -> bool:
-        """Valida los datos comunes y los necesarios para liquidar el NDF."""
         super().validar_datos()
         validar_fecha(self._fecha_fixing)
         validar_tipo_cambio(self._tc_fixing)
