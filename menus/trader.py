@@ -110,7 +110,7 @@ class MenuTrader:
             id_defecto,
         )
         cliente = leer_texto("  Nombre del cliente       : ", "nombre del cliente")
-        contraparte = self._gestor_contrapartes.obtener_o_crear(cliente)
+        contraparte = self._gestor_contrapartes.buscar_por_nombre(cliente)
         par_moneda = leer_texto("  Par de monedas           [USD/PEN]: ", "par de monedas", "USD/PEN")
         monto = leer_monto("  Monto (USD)              : ")
         tc_pactado = leer_tipo_cambio("  Tipo de cambio pactado   : ")
@@ -174,7 +174,7 @@ class MenuTrader:
             id_defecto,
         )
         cliente = leer_texto("  Nombre del cliente       : ", "nombre del cliente")
-        contraparte = self._gestor_contrapartes.obtener_o_crear(cliente)
+        contraparte = self._gestor_contrapartes.buscar_por_nombre(cliente)
         par_moneda = leer_texto("  Par de monedas           [USD/PEN]: ", "par de monedas", "USD/PEN")
         monto = leer_monto("  Monto (USD)              : ")
         tc_pactado = leer_tipo_cambio("  Tipo de cambio pactado   : ")
@@ -339,7 +339,7 @@ class MenuTrader:
             id_defecto,
         )
         cliente = leer_texto("  Nombre del cliente       : ", "nombre del cliente")
-        contraparte = self._gestor_contrapartes.obtener_o_crear(cliente)
+        contraparte = self._gestor_contrapartes.buscar_por_nombre(cliente)
         monto = leer_monto("  Monto (USD)              : ")
         fecha_vencimiento = leer_fecha("  Fecha de vencimiento     : ")
         fecha_operacion = datetime.now().strftime("%d/%m/%Y")

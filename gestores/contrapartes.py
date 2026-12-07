@@ -43,21 +43,10 @@ class GestorContrapartes:
         for contraparte in self._contrapartes:
             if contraparte.nombre.lower() == nombre_normalizado:
                 return contraparte
-        raise NoEncontradoError("No se encontro una contraparte con ese nombre.")
-
-    def obtener_o_crear(self, nombre: str) -> Contraparte:
-        try:
-            return self.buscar_por_nombre(nombre)
-        except NoEncontradoError:
-            nombre_validado = validar_texto(nombre, "nombre del cliente")
-            numero = len(self._contrapartes) + 1
-            ruc_generado = f"2{numero:010d}"[:11]
-            return self.registrar(
-                nombre_validado,
-                "CLIENTE",
-                ruc_generado,
-                "NO REGISTRADO",
-            )
+        raise NoEncontradoError(
+            "No se encontro una contraparte con ese nombre. "
+            "Debe registrarla antes de crear la operacion."
+        )
 
     def listar(self) -> list[Contraparte]:
         return list(self._contrapartes)
