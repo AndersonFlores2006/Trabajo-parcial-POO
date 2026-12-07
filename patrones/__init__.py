@@ -1,11 +1,7 @@
 "Patrones de diseno del sistema."
 
-from .diseno import (
-    CalculoForward,
-    CalculoNDF,
-    EstrategiaCalculo,
-    FabricaOperaciones,
-)
+from .estrategias import CalculoForward, CalculoNDF, EstrategiaCalculo
+from .fabrica import FabricaOperaciones
 
 __all__ = [
     "FabricaOperaciones",

@@ -21,6 +21,7 @@ from menus.comunes import (
 )
 from menus.admin import MenuAdmin
 from menus.trader import MenuTrader
+from patrones.fabrica import FabricaOperaciones
 from servicios.validaciones import ErrorSimulador
 
 class MenuLogin:
@@ -32,12 +33,14 @@ class MenuLogin:
         gestor_operaciones: GestorOperaciones,
         gestor_plantillas: GestorPlantillas,
         gestor_mercado: GestorMercado,
+        fabrica: FabricaOperaciones | None = None,
     ) -> None:
         self._gestor_usuarios = gestor_usuarios
         self._gestor_contrapartes = gestor_contrapartes
         self._gestor_operaciones = gestor_operaciones
         self._gestor_plantillas = gestor_plantillas
         self._gestor_mercado = gestor_mercado
+        self._fabrica = fabrica if fabrica is not None else FabricaOperaciones()
         self._sesion = Sesion.obtener()
 
     def iniciar(self) -> None:
@@ -80,6 +83,7 @@ class MenuLogin:
                         self._gestor_contrapartes,
                         self._gestor_mercado,
                         usuario,
+                        self._fabrica,
                     )
                 resultado = menu.mostrar()
             finally:

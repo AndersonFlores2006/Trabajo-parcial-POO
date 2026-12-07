@@ -3,12 +3,8 @@
 from abc import ABC, abstractmethod
 
 from modelos.personas import Contraparte, Trader
-from servicios.calculos import (
-    calcular_liquidacion_ndf,
-    calcular_puntos_forward,
-    calcular_resultado_forward,
-    calcular_tc_forward,
-)
+from patrones.estrategias import CalculoForward, CalculoNDF, EstrategiaCalculo
+from servicios.calculos import calcular_puntos_forward, calcular_tc_forward
 from servicios.validaciones import (
     validar_fecha,
     validar_monto,
@@ -83,6 +79,7 @@ class Operacion(ABC):
         fecha_operacion: str,
         fecha_vencimiento: str,
         trader: Trader,
+        estrategia: EstrategiaCalculo | None = None,
     ) -> None:
         self._id_operacion = id_operacion
         self._contraparte = contraparte
@@ -92,6 +89,7 @@ class Operacion(ABC):
         self._fecha_operacion = fecha_operacion
         self._fecha_vencimiento = fecha_vencimiento
         self._trader = trader
+        self._estrategia = estrategia if estrategia is not None else self._estrategia_por_defecto()
 
     @property
     def id_operacion(self) -> str:
@@ -128,6 +126,21 @@ class Operacion(ABC):
     @property
     def tipo(self) -> str:
         return type(self).__name__
+
+    @property
+    def estrategia(self) -> EstrategiaCalculo:
+        return self._estrategia
+
+    def cambiar_estrategia(self, estrategia: EstrategiaCalculo) -> None:
+        "Reemplaza la forma de calcular sin modificar la operacion (patron Strategy)."
+        if not isinstance(estrategia, EstrategiaCalculo):
+            raise TypeError("La estrategia debe ser una EstrategiaCalculo.")
+        self._estrategia = estrategia
+
+    @abstractmethod
+    def _estrategia_por_defecto(self) -> EstrategiaCalculo:
+        "Cada tipo de operacion indica cual es su estrategia de calculo inicial."
+        raise NotImplementedError
 
     @abstractmethod
     def calcular_resultado(self) -> float:
@@ -193,12 +206,11 @@ class Forward(Operacion):
             raise ValueError("El Forward necesita datos de mercado para calcular el TC forward.")
         return self._mercado.calcular_tc_forward(self._dias)
 
+    def _estrategia_por_defecto(self) -> EstrategiaCalculo:
+        return CalculoForward()
+
     def calcular_resultado(self) -> float:
-        return calcular_resultado_forward(
-            self.monto,
-            self.calcular_tc_forward(),
-            self.tc_pactado,
-        )
+        return self._estrategia.calcular(self)
 
     def validar_datos(self) -> bool:
         super().validar_datos()
@@ -235,17 +247,14 @@ class NDF(Operacion):
     def tc_fixing(self) -> float:
         return self._tc_fixing
 
+    def _estrategia_por_defecto(self) -> EstrategiaCalculo:
+        return CalculoNDF()
+
     def calcular_resultado(self) -> float:
-        return self.calcular_liquidacion()
+        return self._estrategia.calcular(self)
 
     def calcular_liquidacion(self) -> float:
-        if self._tc_fixing <= 0:
-            raise ValueError("El NDF necesita un tipo de cambio fixing mayor a cero.")
-        return calcular_liquidacion_ndf(
-            self.monto,
-            self._tc_fixing,
-            self.tc_pactado,
-        )
+        return self.calcular_resultado()
 
     def validar_datos(self) -> bool:
         super().validar_datos()
