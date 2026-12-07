@@ -47,13 +47,21 @@ class GestorOperaciones:
             ("Modalidad", self._modalidad(primera), self._modalidad(segunda)),
         ]
 
+        # El ancho de cada columna se calcula con el texto mas largo que contiene.
+        ancho_concepto = max(len("CONCEPTO"), *(len(fila[0]) for fila in filas)) + 3
+        ancho_uno = max(len("OPERACION 1"), len(primera.id_operacion), *(len(fila[1]) for fila in filas)) + 3
+        ancho_dos = max(len("OPERACION 2"), len(segunda.id_operacion), *(len(fila[2]) for fila in filas)) + 3
+
+        def linea(concepto: str, valor_uno: str, valor_dos: str) -> str:
+            return f"  {concepto:<{ancho_concepto}}{valor_uno:<{ancho_uno}}{valor_dos:<{ancho_dos}}".rstrip()
+
         lineas = [
-            "  CONCEPTO              OPERACION 1       OPERACION 2",
-            f"                        {primera.id_operacion:<17} {segunda.id_operacion:<17}",
-            "  ------------------    ------------      ------------",
+            linea("CONCEPTO", "OPERACION 1", "OPERACION 2"),
+            linea("", primera.id_operacion, segunda.id_operacion),
+            linea("-" * (ancho_concepto - 2), "-" * (ancho_uno - 2), "-" * (ancho_dos - 2)),
         ]
         for concepto, valor_uno, valor_dos in filas:
-            lineas.append(f"  {concepto:<21} {valor_uno:<17} {valor_dos:<17}")
+            lineas.append(linea(concepto, valor_uno, valor_dos))
         return "\n".join(lineas)
 
     @staticmethod
